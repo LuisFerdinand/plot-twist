@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   Bot,
@@ -9,6 +11,7 @@ import {
   Database,
   ExternalLink,
   Flag,
+  FlaskConical,
   Gamepad2,
   HeartPulse,
   Loader2,
@@ -29,7 +32,7 @@ import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { Panel, SectionLabel } from "@/components/ui/panel";
 import { api, ApiError } from "@/lib/client/api";
-import { ACCENT_VAR, GAME_META } from "@/lib/games/meta";
+import { ACCENT_VAR, GAME_META, GAME_ORDER } from "@/lib/games/meta";
 import type { GameType } from "@/lib/engine/types";
 import type { CheckResult } from "@/lib/health-checks";
 import { cn } from "@/lib/utils";
@@ -89,7 +92,7 @@ interface ReportRow {
   roomName: string | null;
 }
 
-type Tab = "live" | "bots" | "health" | "users" | "reports";
+type Tab = "live" | "playtest" | "bots" | "health" | "users" | "reports";
 
 /* --------------------------------------------------------------- helpers */
 
@@ -168,6 +171,7 @@ export function AdminConsole({ adminName }: { adminName: string }) {
 
   const tabs: { id: Tab; label: string; icon: typeof Activity; badge?: number }[] = [
     { id: "live", label: "Live", icon: Radio, badge: overview ? overview.rooms.lobby + overview.rooms.playing : undefined },
+    { id: "playtest", label: "Playtest", icon: FlaskConical },
     { id: "bots", label: "Bot Lab", icon: Bot },
     { id: "health", label: "Health", icon: HeartPulse },
     { id: "users", label: "Users", icon: Users, badge: overview?.users },
@@ -215,6 +219,7 @@ export function AdminConsole({ adminName }: { adminName: string }) {
 
       <div className="mt-5">
         {tab === "live" && <LiveRooms rooms={rooms} loaded={updatedAt !== null} scope={scope} setScope={setScope} onOpen={setSelected} />}
+        {tab === "playtest" && <Playtest />}
         {tab === "bots" && <BotLab rooms={rooms.filter((r) => r.status === "lobby" || r.status === "playing")} onChanged={load} />}
         {tab === "health" && <Health />}
         {tab === "users" && <UsersTab />}
@@ -481,6 +486,103 @@ function RoomDrawer({ roomId, onClose, onChanged }: { roomId: string; onClose: (
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- playtest */
+
+function Playtest() {
+  const router = useRouter();
+  const [rounds, setRounds] = useState<Record<GameType, number>>(
+    () => Object.fromEntries(GAME_ORDER.map((g) => [g, Math.min(GAME_META[g].defaultRounds, 3)])) as Record<GameType, number>,
+  );
+  const [bots, setBots] = useState(4);
+  const [skipLobby, setSkipLobby] = useState(true);
+  const [busy, setBusy] = useState<GameType | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function play(gameType: GameType) {
+    setBusy(gameType);
+    setError(null);
+    try {
+      const n = Math.max(bots, GAME_META[gameType].minPlayers - 1);
+      const r = await api<{ roomId: string }>("/api/admin/playtest", { body: { gameType, rounds: rounds[gameType], bots: n, start: skipLobby } });
+      router.push(`/party/${r.roomId}?playtest=1`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't start the playtest.");
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <Panel className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-xl">
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+            <FlaskConical className="size-5 text-accent" /> Playtest a game
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Starts a one-game party with you as host and bots as the other players, then takes you into it. Bots play through the same validated commands as phones, driven from your party tab (pause or speed them up from the
+            bottom-left pill). Pause, skip and end work as in a real party.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="block w-40">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted">Bots: {bots}</span>
+            <input type="range" min={1} max={8} step={1} value={bots} onChange={(e) => setBots(Number(e.target.value))} className="mt-3 w-full accent-[var(--pt-action)]" />
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <input type="checkbox" checked={skipLobby} onChange={(e) => setSkipLobby(e.target.checked)} className="size-4 accent-[var(--pt-action)]" />
+            Skip the lobby
+          </label>
+        </div>
+      </Panel>
+      {error && (
+        <p role="alert" className="rounded-2xl border-2 border-danger p-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {GAME_ORDER.map((g) => {
+          const meta = GAME_META[g];
+          const accent = ACCENT_VAR[meta.accent];
+          const n = Math.max(bots, meta.minPlayers - 1);
+          return (
+            <li key={g} className="flex flex-col overflow-hidden rounded-3xl border-2 bg-surface" style={{ borderColor: accent, boxShadow: "5px 5px 0 0 #000" }}>
+              <div className="relative aspect-[460/240] overflow-hidden bg-elevated">
+                <Image src={meta.cover} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover" />
+              </div>
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <div>
+                  <h3 className="font-display text-lg font-bold">{meta.name}</h3>
+                  <p className="text-sm text-muted">{meta.tagline}</p>
+                </div>
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
+                  <label className="block">
+                    <span className="text-xs font-bold uppercase tracking-wide text-muted">Rounds</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={meta.maxRounds}
+                      value={rounds[g]}
+                      disabled={meta.maxRounds === 1}
+                      onChange={(e) => setRounds((r) => ({ ...r, [g]: Math.min(meta.maxRounds, Math.max(1, Number(e.target.value) || 1)) }))}
+                      className="mt-1 w-24 font-mono"
+                    />
+                  </label>
+                  <span className="pb-2 font-mono text-xs text-muted">
+                    you + {n} bot{n === 1 ? "" : "s"}
+                  </span>
+                  <Button onClick={() => play(g)} disabled={busy !== null}>
+                    {busy === g ? <Loader2 className="animate-spin" /> : <Play />} Play
+                  </Button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

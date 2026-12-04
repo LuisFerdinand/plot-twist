@@ -51,13 +51,14 @@ export function nextBotCommands(s: RoomSnapshot, opts: BotOptions): BotCommand[]
   const others = everyone.filter((id) => id !== me);
   const out: BotCommand[] = [];
 
-  if (s.party?.deadline && !s.party.paused && s.serverNow > s.party.deadline + 300) out.push({ kind: "advance" });
+  const due = s.party ? (s.party.paused ? s.party.pausedUntil : s.party.deadline) : null;
+  if (due && s.serverNow > due + 300) out.push({ kind: "advance" });
 
   if (!s.party) {
     if (!s.me!.ready) out.push({ kind: "lobby", body: { type: "ready", ready: true } });
     return out;
   }
-  if (s.party.phase === "PARTY_COMPLETE") return out;
+  if (s.party.phase === "PARTY_COMPLETE" || s.party.paused) return out;
 
   const priv = s.private as Loose;
   const mv = priv?.missions;

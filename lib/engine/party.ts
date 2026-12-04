@@ -19,6 +19,9 @@ import { fail, ok, type ActionResult, type Effect, type EngineContext, type Game
 
 export const INTRO_MS = seconds(8);
 export const RESULTS_MS = seconds(12);
+/** A host pause is a timed break: one minute, extendable a minute at a time. */
+export const PAUSE_MS = seconds(60);
+export const MAX_PAUSE_MS = seconds(10 * 60);
 
 export interface PlaylistItem {
   entryId: string;
@@ -31,7 +34,8 @@ export interface PlaylistItem {
 export interface PartyState {
   schemaVersion: 1;
   phase: "GAME_INTRO" | "IN_GAME" | "GAME_RESULTS" | "PARTY_COMPLETE";
-  paused: { remainingMs: number | null } | null;
+  /** `until` is when the break auto-resumes (null only for parties paused before timed breaks existed). */
+  paused: { remainingMs: number | null; until?: number | null } | null;
   playlist: PlaylistItem[];
   index: number;
   deadline: number | null;
@@ -46,7 +50,7 @@ export interface PartyState {
 }
 
 export const partyCommandSchema = z.discriminatedUnion("scope", [
-  z.object({ scope: z.literal("host"), type: z.enum(["next", "skip-game", "pause", "resume", "end-party"]) }),
+  z.object({ scope: z.literal("host"), type: z.enum(["next", "skip-game", "pause", "extend-pause", "resume", "end-party"]) }),
   z.object({ scope: z.literal("game"), action: z.object({ type: z.string().min(1).max(32) }).passthrough() }),
   z.object({ scope: z.literal("mission"), action: missionActionSchema }),
 ]);
@@ -58,6 +62,13 @@ export function effectiveDeadline(state: PartyState): number | null {
   if (state.paused) return null;
   if (state.phase === "IN_GAME") return state.game?.deadline ?? null;
   return state.deadline;
+}
+
+/** Lifts a pause at `at`, giving the phase back the time it had left (at least 3s). */
+function resumeAt(state: PartyState, at: number): PartyState {
+  const remaining = state.paused?.remainingMs ?? null;
+  const deadline = remaining === null ? null : at + Math.max(remaining, 3000);
+  return state.phase === "IN_GAME" && state.game ? { ...state, paused: null, game: { ...state.game, deadline } } : { ...state, paused: null, deadline };
 }
 
 function withPhase(state: PartyState, phase: PartyState["phase"], ctx: EngineContext, durationMs: number | null): PartyState {
@@ -268,17 +279,18 @@ export function partyAct(state: PartyState, actorId: PlayerId, isHost: boolean, 
     case "pause": {
       if (state.paused || state.phase === "PARTY_COMPLETE") return fail("Can't pause right now.");
       const d = effectiveDeadline(state);
-      return ok({ ...state, paused: { remainingMs: d === null ? null : Math.max(0, d - ctx.now) } }, [{ type: "event", name: "STATE_CHANGED" }]);
+      return ok({ ...state, paused: { remainingMs: d === null ? null : Math.max(0, d - ctx.now), until: ctx.now + PAUSE_MS } }, [{ type: "event", name: "STATE_CHANGED" }]);
+    }
+    case "extend-pause": {
+      if (!state.paused) return fail("The party isn't paused.");
+      const from = Math.max(ctx.now, state.paused.until ?? ctx.now);
+      const until = Math.min(from + PAUSE_MS, ctx.now + MAX_PAUSE_MS);
+      if (until <= from) return fail("That's the longest break allowed.");
+      return ok({ ...state, paused: { ...state.paused, until } }, [{ type: "event", name: "STATE_CHANGED" }]);
     }
     case "resume": {
       if (!state.paused) return fail("The party isn't paused.");
-      const remaining = state.paused.remainingMs;
-      const newDeadline = remaining === null ? null : ctx.now + Math.max(remaining, 3000);
-      const next: PartyState =
-        state.phase === "IN_GAME" && state.game
-          ? { ...state, paused: null, game: { ...state.game, deadline: newDeadline } }
-          : { ...state, paused: null, deadline: newDeadline };
-      return ok(next, [{ type: "event", name: "STATE_CHANGED" }]);
+      return ok(resumeAt(state, ctx.now), [{ type: "event", name: "STATE_CHANGED" }]);
     }
     case "end-party": {
       if (state.phase === "PARTY_COMPLETE") return fail("Already over.");
@@ -297,6 +309,12 @@ export function partyAct(state: PartyState, actorId: PlayerId, isHost: boolean, 
 
 /** Runs the due timeout transition, or returns null when nothing is due. */
 export function partyTimeout(state: PartyState, ctx: EngineContext): Transition<PartyState> | null {
+  if (state.paused) {
+    const until = state.paused.until ?? null;
+    if (until === null || ctx.now < until) return null;
+    // The break is over: resume from when it ended, so an idle room catches up correctly.
+    return { state: resumeAt(state, until), effects: [{ type: "event", name: "STATE_CHANGED" }] };
+  }
   const deadline = effectiveDeadline(state);
   if (deadline === null || ctx.now < deadline) return null;
   switch (state.phase) {
@@ -342,6 +360,8 @@ export function partyPublicView(state: PartyState, ctx: EngineContext) {
   return {
     phase: state.phase,
     paused: Boolean(state.paused),
+    /** When a host break ends (server time), or null for no break / an open-ended legacy pause. */
+    pausedUntil: state.paused?.until ?? null,
     index: state.index,
     playlist: state.playlist.map((p) => ({ gameType: p.gameType, rounds: p.rounds, status: p.status })),
     currentGameType: item?.gameType ?? null,

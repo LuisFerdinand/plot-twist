@@ -1,6 +1,6 @@
 # Game Rules
 
-Every game runs on the same party engine. Each game in the playlist goes through **intro (8s) → game → results (12s)**. With auto-advance off, results wait for the host. The host can pause, resume, skip to the next phase, skip a game or end the party at any time.
+Every game runs on the same party engine. Each game in the playlist goes through **intro (8s) → game → results (12s)**. With auto-advance off, results wait for the host. The host can pause, resume, skip to the next phase, skip a game or end the party at any time. A pause is a one-minute break with a countdown everyone sees; the host can add a minute at a time (up to 10 minutes) or resume early, and the game resumes on its own when the break ends, with the time the phase had left.
 
 "Answer time" and "voting time" are room settings: answer time is 20–180s (default 60s), voting time is 10–90s (default 30s). When the timer runs out, the phase moves on with whatever has been submitted. "Everyone acted" checks only wait for connected players.
 

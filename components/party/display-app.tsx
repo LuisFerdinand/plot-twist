@@ -9,6 +9,7 @@ import { GameTransition } from "@/components/game/game-transition";
 import { QRCodeImage } from "@/components/game/invite-dialog";
 import { Leaderboard, rankPlayers } from "@/components/game/leaderboard";
 import { MysteryCard } from "@/components/game/mystery-card";
+import { PauseBanner } from "@/components/game/pause-banner";
 import { PartyAwardCard } from "@/components/game/party-award-card";
 import { PlayerAvatar } from "@/components/game/player-avatar";
 import { FloatingReactions } from "@/components/game/reaction-picker";
@@ -133,7 +134,10 @@ function DisplayRoot({ roomId, token }: { roomId: string; token: string }) {
           <ConnectionStatus />
         </div>
       </header>
-      <main>{body}</main>
+      <main>
+        {party?.paused && party.phase !== "PARTY_COMPLETE" && <PauseBanner until={party.pausedUntil} className="max-w-4xl text-xl" />}
+        {body}
+      </main>
       <FloatingReactions />
     </div>
   );

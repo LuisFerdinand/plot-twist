@@ -8,7 +8,7 @@ Mobile-first multiplayer party game. Docs live in `docs/`: start with ARCHITECTU
 
 - `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest; needs `DATABASE_URL` in `.env.local`).
 - `pnpm test:e2e` (Playwright, port 3002). Set `PW_CHANNEL=chrome` to use the installed Chrome.
-- `pnpm bots <CODE> [count] [baseUrl]` fills a room with HTTP bots (also works against a Vercel URL). The admin Bot Lab (`/admin`) runs server-side bots.
+- `pnpm bots <CODE> [count] [baseUrl]` fills a room with HTTP bots (also works against a Vercel URL). The admin Bot Lab (`/admin`) runs server-side bots, and the admin Playtest tab starts a one-game party with bots so you can play any game solo (`/party/[id]?playtest=1` drives the bots from that tab).
 - `pnpm admin:create` (with `ADMIN_EMAIL` / `ADMIN_PASSWORD` env) creates or promotes an admin. `pnpm services:check` live-checks every credential.
 - Dev host login: `host@plottwist.test` / `plottwist-dev` (after `pnpm db:seed`).
 

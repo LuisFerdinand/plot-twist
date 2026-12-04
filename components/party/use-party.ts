@@ -62,7 +62,7 @@ export function usePartyActions() {
       busy,
       game: (action: { type: string } & Record<string, unknown>) => run(`/api/rooms/${roomId}/action`, { scope: "game", action }),
       mission: (action: { type: string } & Record<string, unknown>) => run(`/api/rooms/${roomId}/action`, { scope: "mission", action }),
-      host: (type: "next" | "skip-game" | "pause" | "resume" | "end-party") => run(`/api/rooms/${roomId}/action`, { scope: "host", type }),
+      host: (type: "next" | "skip-game" | "pause" | "extend-pause" | "resume" | "end-party") => run(`/api/rooms/${roomId}/action`, { scope: "host", type }),
       lobby: (cmd: { type: string } & Record<string, unknown>) => run(`/api/rooms/${roomId}/lobby`, cmd),
       start: () => run(`/api/rooms/${roomId}/start`, {}),
       report: (targetType: "card" | "answer" | "player", targetRef: string, reason: string) => run(`/api/rooms/${roomId}/report`, { targetType, targetRef, reason }),

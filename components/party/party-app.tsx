@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Crown, FastForward, Pause, Play, SkipForward, Square, Volume2, VolumeX } from "lucide-react";
+import { PauseBanner } from "@/components/game/pause-banner";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ConnectionStatus } from "@/components/game/connection-status";
@@ -15,6 +16,7 @@ import { usePartyStore } from "@/stores/party-store";
 import { ConnectionBanner } from "@/components/game/connection-banner";
 import { GameStage } from "./game-stage";
 import { PartyLoading } from "./party-loading";
+import { PlaytestBots } from "./playtest-bots";
 import { Lobby } from "./lobby";
 import { GameResults, PartyComplete } from "./party-results";
 import { GameTransition } from "@/components/game/game-transition";
@@ -148,19 +150,14 @@ function LiveParty() {
     <Shell right={right}>
       <ConnectionBanner />
       {party?.paused && party.phase !== "PARTY_COMPLETE" && (
-        <div className="mx-auto mb-4 flex max-w-2xl items-center justify-between gap-3 rounded-2xl border-2 border-black bg-reward p-3 text-ink">
-          <span className="flex items-center gap-2 font-display font-bold">
-            <Pause className="size-5" /> The host paused the party
-          </span>
-          {isHost && (
-            <Button size="sm" variant="surface" className="text-fg" onClick={() => actions.host("resume")} disabled={actions.busy}>
-              <Play /> Resume
-            </Button>
-          )}
-        </div>
+        <PauseBanner
+          until={party.pausedUntil}
+          host={isHost ? { busy: actions.busy, extend: () => void actions.host("extend-pause"), resume: () => void actions.host("resume") } : undefined}
+        />
       )}
       {body}
       <FloatingReactions />
+      {isHost && <PlaytestBots roomId={snap.room.id} partyOver={party?.phase === "PARTY_COMPLETE"} />}
       {party && (
         <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3">
           {showMissionOverlay && missionView && <MissionOverlay view={missionView} players={players} meId={me.id} name={name} onAction={actions.mission} busy={actions.busy} />}
@@ -190,11 +187,11 @@ function HostMenu() {
         <div className="grid gap-2">
           {party.paused ? (
             <Button onClick={() => run("resume")} disabled={actions.busy}>
-              <Play /> Resume
+              <Play /> Resume now
             </Button>
           ) : (
             <Button variant="reward" onClick={() => run("pause")} disabled={actions.busy}>
-              <Pause /> Pause
+              <Pause /> Pause for 1 minute
             </Button>
           )}
           <Button variant="info" onClick={() => run("next")} disabled={actions.busy || party.paused}>

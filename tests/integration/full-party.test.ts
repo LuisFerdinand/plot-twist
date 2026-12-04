@@ -189,7 +189,7 @@ describe("full party simulation", () => {
   it("host commands are rejected for non-hosts at every phase", () => {
     const ctx = makeCtx(makePlayers(3));
     const { state } = createPartyState(ctx, PLAYLIST);
-    for (const type of ["next", "skip-game", "pause", "resume", "end-party"] as const) {
+    for (const type of ["next", "skip-game", "pause", "extend-pause", "resume", "end-party"] as const) {
       expect(partyAct(state, "p2", false, { scope: "host", type }, ctx).ok).toBe(false);
     }
   });

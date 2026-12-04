@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { missionPrivateView, missionRecap } from "@/lib/engine/missions";
 import {
   createPartyState,
+  MAX_PAUSE_MS,
+  PAUSE_MS,
   partyAct,
   partyPrivateView,
   partyPublicView,
@@ -78,9 +80,50 @@ describe("party engine", () => {
     const ctx = makeCtx(makePlayers(3));
     const { state } = createPartyState(ctx, playlist);
     const paused = expectOk(partyAct(state, "p1", true, { scope: "host", type: "pause" }, ctx)).state;
-    expect(reconcileParty(paused, at(ctx, state.deadline! + 60_000))).toBeNull();
-    const resumed = expectOk(partyAct(paused, "p1", true, { scope: "host", type: "resume" }, { ...ctx, now: ctx.now + 60_000 })).state;
-    expect(resumed.deadline).toBeGreaterThan(ctx.now + 60_000);
+    expect(reconcileParty(paused, at(ctx, state.deadline! + 30_000))).toBeNull();
+    const resumed = expectOk(partyAct(paused, "p1", true, { scope: "host", type: "resume" }, { ...ctx, now: ctx.now + 30_000 })).state;
+    expect(resumed.paused).toBeNull();
+    expect(resumed.deadline).toBeGreaterThan(ctx.now + 30_000);
+  });
+
+  it("a host break lasts one minute, then resumes on its own with the time that was left", () => {
+    const ctx = makeCtx(makePlayers(3));
+    const { state } = createPartyState(ctx, playlist);
+    const left = state.deadline! - ctx.now;
+    const paused = expectOk(partyAct(state, "p1", true, { scope: "host", type: "pause" }, ctx)).state;
+    expect(paused.paused?.until).toBe(ctx.now + PAUSE_MS);
+    expect(partyPublicView(paused, ctx)).toMatchObject({ paused: true, pausedUntil: ctx.now + PAUSE_MS, deadline: null });
+    expect(reconcileParty(paused, at(ctx, ctx.now + PAUSE_MS - 2))).toBeNull();
+    const r = reconcileParty(paused, at(ctx, ctx.now + PAUSE_MS), 1)!;
+    expect(r.state.paused).toBeNull();
+    expect(r.state.phase).toBe("GAME_INTRO");
+    expect(r.state.deadline).toBe(ctx.now + PAUSE_MS + left);
+  });
+
+  it("the host can add a minute to the break, up to a cap", () => {
+    const ctx = makeCtx(makePlayers(3));
+    const { state } = createPartyState(ctx, playlist);
+    let s = expectOk(partyAct(state, "p1", true, { scope: "host", type: "pause" }, ctx)).state;
+    s = expectOk(partyAct(s, "p1", true, { scope: "host", type: "extend-pause" }, ctx)).state;
+    expect(s.paused?.until).toBe(ctx.now + 2 * PAUSE_MS);
+    expect(reconcileParty(s, at(ctx, ctx.now + PAUSE_MS + 1))).toBeNull();
+    for (let i = 0; i < 20; i++) {
+      const r = partyAct(s, "p1", true, { scope: "host", type: "extend-pause" }, ctx);
+      if (!r.ok) break;
+      s = r.state;
+    }
+    expect(s.paused?.until).toBe(ctx.now + MAX_PAUSE_MS);
+    expect(partyAct(state, "p1", true, { scope: "host", type: "extend-pause" }, ctx).ok).toBe(false);
+    expect(partyAct(s, "p2", false, { scope: "host", type: "extend-pause" }, ctx).ok).toBe(false);
+  });
+
+  it("an idle paused room catches up after the break", () => {
+    const ctx = makeCtx(makePlayers(3));
+    const { state } = createPartyState(ctx, playlist);
+    const paused = expectOk(partyAct(state, "p1", true, { scope: "host", type: "pause" }, ctx)).state;
+    const r = reconcileParty(paused, at(ctx, ctx.now + PAUSE_MS + 60_000))!;
+    expect(r.state.paused).toBeNull();
+    expect(r.state.phase).toBe("IN_GAME");
   });
 
   it("namespaces score keys per game session so awards are idempotent", () => {

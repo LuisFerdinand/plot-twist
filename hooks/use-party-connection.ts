@@ -142,8 +142,10 @@ export function usePartyConnection({ roomId, displayToken }: Options) {
     let attempts = 0;
     const deadlineTick = setInterval(() => {
       const snap = usePartyStore.getState().snapshot;
-      const deadline = snap?.party?.deadline ?? null;
-      if (!deadline || snap?.party?.paused) return;
+      const party = snap?.party;
+      // While the host's break runs, its end is the deadline that needs nudging.
+      const deadline = (party?.paused ? party.pausedUntil : party?.deadline) ?? null;
+      if (!deadline) return;
       if (serverNow() < deadline + 250) return;
       if (advancedFor === deadline && attempts >= 3) return;
       if (advancedFor !== deadline) {
