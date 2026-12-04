@@ -1,26 +1,186 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ */
+/* Midnight Arcade design tokens — see docs/DESIGN_SYSTEM.md            */
+/* ------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pt-bg: #100d1c;
+  --pt-surface: #211c31;
+  --pt-elevated: #292337;
+  --pt-brand: #9c70ff;
+  --pt-action: #d4fa45;
+  --pt-accent: #ff70af;
+  --pt-info: #58dceb;
+  --pt-reward: #ffd166;
+  --pt-danger: #ff8066;
+  --pt-text: #faf9ff;
+  --pt-text-2: #b2abca;
+  --pt-border: #40374f;
+  --pt-ink: #140f22; /* dark text on bright surfaces */
+
+  /* Per-game accents */
+  --pt-game-tod: #9c70ff;
+  --pt-game-mlt: #ff70af;
+  --pt-game-wst: #58dceb;
+  --pt-game-fts: #ffd166;
+  --pt-game-imp: #ff8066;
+  --pt-game-sm: #d4fa45;
+
+  --pt-shadow-hard: 4px 4px 0 0 #000;
+  --pt-shadow-hard-sm: 2px 2px 0 0 #000;
+  --pt-radius: 1rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--pt-bg);
+  --color-surface: var(--pt-surface);
+  --color-elevated: var(--pt-elevated);
+  --color-brand: var(--pt-brand);
+  --color-action: var(--pt-action);
+  --color-accent: var(--pt-accent);
+  --color-info: var(--pt-info);
+  --color-reward: var(--pt-reward);
+  --color-danger: var(--pt-danger);
+  --color-fg: var(--pt-text);
+  --color-muted: var(--pt-text-2);
+  --color-line: var(--pt-border);
+  --color-ink: var(--pt-ink);
+
+  --color-game-tod: var(--pt-game-tod);
+  --color-game-mlt: var(--pt-game-mlt);
+  --color-game-wst: var(--pt-game-wst);
+  --color-game-fts: var(--pt-game-fts);
+  --color-game-imp: var(--pt-game-imp);
+  --color-game-sm: var(--pt-game-sm);
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+
+  --shadow-hard: var(--pt-shadow-hard);
+  --shadow-hard-sm: var(--pt-shadow-hard-sm);
+
+  --animate-float: pt-float 6s ease-in-out infinite;
+  --animate-wiggle: pt-wiggle 0.6s ease-in-out;
+  --animate-pop: pt-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  --animate-marquee: pt-marquee 30s linear infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes pt-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--pt-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-10px) rotate(var(--pt-rot, 0deg));
+  }
+}
+@keyframes pt-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes pt-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes pt-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes pt-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pt-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
   }
 }
 
+html {
+  color-scheme: dark;
+  background: var(--pt-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--pt-bg);
+  color: var(--pt-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle halftone texture used behind sections */
+.pt-halftone {
+  background-image: radial-gradient(rgb(156 112 255 / 0.18) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+.pt-checker {
+  background-image:
+    linear-gradient(45deg, rgb(255 255 255 / 0.06) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(255 255 255 / 0.06) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgb(255 255 255 / 0.06) 75%),
+    linear-gradient(-45deg, transparent 75%, rgb(255 255 255 / 0.06) 75%);
+  background-size: 24px 24px;
+  background-position:
+    0 0,
+    0 12px,
+    12px -12px,
+    -12px 0;
+}
+
+.pt-panel {
+  background: var(--pt-surface);
+  border: 2px solid var(--pt-border);
+  border-radius: var(--pt-radius);
+}
+
+.pt-stroke-text {
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pt-action);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
