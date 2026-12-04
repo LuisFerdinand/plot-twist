@@ -51,15 +51,16 @@ Fonts are loaded with `next/font` in `app/layout.tsx`:
 - **Borders:** 2px black borders on bright elements; `border-line` on dark ones.
 - **Shadows:** hard offset shadows only: `shadow-hard` (4px 4px 0 #000) and `shadow-hard-sm` (2px). Buttons sink into their shadow when pressed.
 - **Textures:** `.pt-halftone`, `.pt-checker`, and `.pt-stroke-text` for outlined display text.
-- **Animations:** `animate-float`, `animate-wiggle`, `animate-pop`, `animate-marquee`.
+- **Animations:** `animate-float`, `animate-wiggle`, `animate-pop`, `animate-marquee`, `animate-shake`, `animate-flash`.
 
 ## Motion and accessibility
 
-- Global `prefers-reduced-motion` CSS turns animations off. Motion components check `useReducedMotion()`. The wheel lands instantly, and confetti is skipped.
+- Global `prefers-reduced-motion` CSS turns animations off. Motion components check `useReducedMotion()`. With reduced motion the wheel stays still and shows the result at the same moment as everyone else, with no ticks, shake, flash or confetti.
 - Every focusable element gets a 3px `action` outline via `:focus-visible`. Dialogs trap focus. All controls work with the keyboard.
 - Touch targets are at least 44px (`md` buttons are 44px tall).
 - Timers and other live values use `aria-live` where they change meaningfully. Radios and checkboxes are real inputs.
-- Sound is off until the first user gesture. Players can mute it (the choice is saved). The host can disable sound room-wide.
+- Sound is off until the first user gesture. Players can mute it (the choice is saved). The host can disable sound effects room-wide.
+- Music has its own on/off switch and volume in the header's Sound dialog, saved per device. It defaults to on for the host and the TV display, and off for other phones, so a room full of phones doesn't play six copies.
 
 ## Components
 
@@ -113,4 +114,25 @@ Fonts are loaded with `next/font` in `app/layout.tsx`:
 
 Generated avatars use DiceBear: an avatar value of `dice:<seed>` renders client-side.
 
-Sounds in `public/sounds` are synthesised by `pnpm assets:sounds`: click, pop, tick, whoosh, reveal, win, buzz and join.
+Sounds in `public/sounds` are synthesised by `pnpm assets:sounds`: click, pop, tick, whoosh, reveal, win, buzz, join, peg (the wheel's tick) and land (the wheel's landing hit).
+
+## Wheel and music
+
+**The wheel** (`components/game/animated-wheel.tsx`) is the game's big moment:
+
+- **Build-up:** the screen dims around the wheel (a spotlight), the wheel pulls back a little, then spins fast with a pulsing rim glow. The caption goes "Get ready…" → "Spinning…" → "Who's it gonna be…?".
+- **Suspense:** it slows down over the last few seconds and creeps past the final segments. It stops just inside the target or right at its far edge (a near miss).
+- **Ticks:** each rim peg plays a `peg` tick and flicks the pointer, so the ticking slows with the wheel. Android phones also get a light haptic tick during the creep.
+- **Landing:** a white flash, a short shake, a confetti burst from the wheel, the `land` hit and a haptic buzz. The winning segment is outlined, its avatar grows and the rim glows in its colour, while the other segments dim. Players who join after the landing see the result without the celebration.
+- **Smooth on phones:** the rotation is written straight to a compositor-friendly transform each frame, and React re-renders only when the caption changes.
+
+**Music** (`lib/audio`, `hooks/use-music.ts`) is original and generated in code, so it has no licence risk and no download cost.
+
+| Track | When | Feel |
+| --- | --- | --- |
+| Lobby | Lobby, between games, pauses | F major, 100 BPM: plucked arpeggios, soft pad and beat |
+| Thinking | Game intro, writing and choosing phases | D dorian, 96 BPM: marimba hook over a walking pizzicato bass |
+| Tense | Wheel, votes, guesses and reveals | A minor, 124 BPM: pulsing bass, ticking hats, semitone bells |
+| Victory | Arriving live at the results or Party Complete | 3.6s brass fanfare stinger, then back to the lobby loop |
+
+Tracks crossfade over about 1.4s, and sound effects duck the music for a moment. Audio suspends while the tab is hidden. With music on, the stinger replaces the `win` sound effect on Party Complete.

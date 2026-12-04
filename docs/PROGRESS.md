@@ -28,7 +28,7 @@ These were checked against a local dev server, Neon Postgres, and the SSE realti
 
 ## Automated checks
 
-- **Vitest:** 56 tests passing.
+- **Vitest:** 68 tests passing.
   - Engine unit tests for every game.
   - Scoring normalisation, missions and awards.
   - An integration test that plays full six-game parties with 3 seeds. It asserts privacy on every view, idempotent scoring and host authorisation.
@@ -43,6 +43,12 @@ These were checked against a local dev server, Neon Postgres, and the SSE realti
 - **Credentials (live checks, `pnpm services:check`):** Neon connects; Upstash answers PING with the configured token; the Cloudinary Admin API ping accepts the key + secret; Google accepts the OAuth client id + secret. These prove the credentials, not the full in-app flows below.
 - **Google sign-in is blocked by configuration:** in a browser, Google returns `Error 400: redirect_uri_mismatch` for `http://localhost:3000/api/auth/callback/google`. That URI (and the production one) must be added to the OAuth client's Authorized redirect URIs.
 - **Performance:** DiceBear, the QR encoder and the animation engine load on demand, and Zod no longer reaches player screens. Snapshot reads reuse the reconcile query results, and the client store shares unchanged subtrees so components skip no-op re-renders.
+
+## Update 2026-12-04: dramatic wheel and music
+
+- **Wheel:** a 7s spin with a wind-up, slow creep, near-miss stop, peg ticks that slow with the wheel, a dimmed background, and a landing flash, shake, confetti and winner highlight. Verified in a Truth or Dare playtest (admin → Playtest) at desktop and phone sizes. The ticks slowed from about 70ms to 670ms apart before the landing hit. The landing point is unit-tested for every player count from 1 to 20.
+- **Music:** four procedural tracks rendered in a Web Worker. Verified in the same playtest: the tense loop started with each spin, the thinking loop took over for the choice, and Party Complete played the victory stinger, then the lobby loop. Music off suspends audio; turning it back on resumes the loop.
+- **Not checked:** how the music sounds on real phones (iOS silent switch, Bluetooth latency), and the reduced-motion wheel (the in-app browser can't emulate the setting, so that path is only read and type-checked).
 
 ## Implemented but NOT tested
 

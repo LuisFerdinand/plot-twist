@@ -55,7 +55,7 @@ export function TruthOrDareView({ pub, priv }: { pub: TodPublicView; priv: TodPr
       return (
         <div className="space-y-4">
           {banner}
-          {pub.wheel ? <AnimatedWheel players={players} wheel={pub.wheel} /> : <Waiting>Picking players…</Waiting>}
+          {pub.wheel ? <AnimatedWheel players={players} wheel={pub.wheel} sound={snap.room.settings.soundEffects} /> : <Waiting>Picking players…</Waiting>}
         </div>
       );
     case "CHOICE":

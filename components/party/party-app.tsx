@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Crown, FastForward, Pause, Play, SkipForward, Square, Volume2, VolumeX } from "lucide-react";
+import { Crown, FastForward, Pause, Play, SkipForward, Square } from "lucide-react";
 import { PauseBanner } from "@/components/game/pause-banner";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Panel } from "@/components/ui/panel";
 import { usePartyConnection } from "@/hooks/use-party-connection";
 import { useSfx } from "@/hooks/use-sfx";
+import { useMusicPrefs, usePartyMusic } from "@/hooks/use-music";
+import { SoundMenu } from "@/components/game/sound-menu";
 import { usePartyStore } from "@/stores/party-store";
 import { ConnectionBanner } from "@/components/game/connection-banner";
 import { GameStage } from "./game-stage";
@@ -108,7 +110,9 @@ function LiveParty() {
   const party = snap.party;
   const me = snap.me!;
   const isHost = me.role === "host";
-  usePhaseSounds(sfx.play);
+  const music = useMusicPrefs(isHost);
+  usePartyMusic(party, music.enabled);
+  usePhaseSounds(sfx.play, music.enabled);
 
   const missionView = snap.private?.missions ?? null;
   const showMissionOverlay = Boolean(missionView && party && party.phase !== "PARTY_COMPLETE" && party.currentGameType !== "secret-mission" && party.phase !== "GAME_INTRO");
@@ -116,9 +120,7 @@ function LiveParty() {
   const right = (
     <>
       <ConnectionStatus />
-      <Button variant="ghost" size="icon" onClick={sfx.toggleMute} aria-label={sfx.muted ? "Unmute sounds" : "Mute sounds"} aria-pressed={sfx.muted}>
-        {sfx.muted ? <VolumeX /> : <Volume2 />}
-      </Button>
+      <SoundMenu music={music} sfx={{ muted: sfx.muted, toggleMute: sfx.toggleMute, roomEnabled: snap.room.settings.soundEffects }} />
       {isHost && party && party.phase !== "PARTY_COMPLETE" && <HostMenu />}
     </>
   );
@@ -216,7 +218,7 @@ function HostMenu() {
 }
 
 /** Plays a cue on meaningful public transitions. */
-function usePhaseSounds(play: (s: "whoosh" | "reveal" | "win" | "join" | "pop") => void) {
+function usePhaseSounds(play: (s: "whoosh" | "reveal" | "win" | "join" | "pop") => void, musicOn: boolean) {
   const snap = useSnapshot();
   const key = `${snap.party?.phase ?? "lobby"}:${snap.party?.index ?? 0}:${snap.party?.game?.phase ?? ""}:${snap.party?.game?.round ?? 0}`;
   const playerCount = snap.players.length;
@@ -226,12 +228,15 @@ function usePhaseSounds(play: (s: "whoosh" | "reveal" | "win" | "join" | "pop") 
     if (prevKey.current !== key) {
       prevKey.current = key;
       const gp = snap.party?.game?.phase ?? "";
-      if (snap.party?.phase === "PARTY_COMPLETE") play("win");
+      // With music on, the music's victory stinger replaces the win jingle.
+      if (snap.party?.phase === "PARTY_COMPLETE") {
+        if (!musicOn) play("win");
+      }
       else if (snap.party?.phase === "GAME_INTRO") play("whoosh");
       else if (gp === "RESULT_REVEAL") play("reveal");
       else play("pop");
     }
-  }, [key, play, snap.party?.phase, snap.party?.game?.phase]);
+  }, [key, play, musicOn, snap.party?.phase, snap.party?.game?.phase]);
   useEffect(() => {
     if (playerCount > prevCount.current) play("join");
     prevCount.current = playerCount;

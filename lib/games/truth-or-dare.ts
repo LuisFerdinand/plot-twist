@@ -95,7 +95,10 @@ export const todActionSchema = z.discriminatedUnion("type", [
 ]);
 export type TodAction = z.infer<typeof todActionSchema>;
 
-const WHEEL_MS = 4200;
+/** Wheel spin length (wind-up, spin and slow creep). The client animates it; the server picked the result already. */
+const WHEEL_MS = 7000;
+/** Time on the landed wheel before the round moves on (landing celebration). */
+const WHEEL_HOLD_MS = 2200;
 
 function emptyRound(variation: TodVariation): TodRound {
   return {
@@ -259,7 +262,7 @@ function startRound(state: TodState, ctx: EngineContext, effects: Effect[] = [])
     history,
     current: { ...next.current!, targets: selected, wheel: { startAt, durationMs: WHEEL_MS, targetIds: selected } },
   };
-  next = setPhase(next, "SELECTION", ctx, 400 + WHEEL_MS + 1200);
+  next = setPhase(next, "SELECTION", ctx, 400 + WHEEL_MS + WHEEL_HOLD_MS);
   return {
     state: next,
     effects: [

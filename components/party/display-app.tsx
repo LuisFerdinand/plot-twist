@@ -18,6 +18,9 @@ import { VoteProgress } from "@/components/game/voting-card";
 import { WinnerPodium } from "@/components/game/winner-podium";
 import { Panel } from "@/components/ui/panel";
 import { usePartyConnection } from "@/hooks/use-party-connection";
+import { useMusicPrefs, usePartyMusic } from "@/hooks/use-music";
+import { useSfx } from "@/hooks/use-sfx";
+import { SoundMenu } from "@/components/game/sound-menu";
 import type { FtsPublicView } from "@/lib/games/finish-the-sentence";
 import type { ImpPublicView } from "@/lib/games/impostor";
 import { GAME_META, TOD_VARIATION_META } from "@/lib/games/meta";
@@ -43,6 +46,11 @@ function DisplayRoot({ roomId, token }: { roomId: string; token: string }) {
   const snap = usePartyStore((s) => s.snapshot);
   const fatal = usePartyStore((s) => s.fatal);
   const players = useMemo(() => snap?.players ?? [], [snap?.players]);
+  const soundOn = snap?.room.settings.soundEffects ?? true;
+  // The TV is the natural place for music, so it defaults to on (it starts on the first tap or key press).
+  const music = useMusicPrefs(true);
+  const sfx = useSfx(soundOn);
+  usePartyMusic(snap?.party ?? null, music.enabled && Boolean(snap) && !fatal);
 
   if (fatal) {
     return (
@@ -94,7 +102,7 @@ function DisplayRoot({ roomId, token }: { roomId: string; token: string }) {
       <div className="mx-auto max-w-4xl space-y-6">
         <GameHeader type={g.type} round={g.round} totalRounds={g.totalRounds} phaseLabel={g.phase.replace(/_/g, " ").toLowerCase()} deadline={party.deadline} paused={party.paused} />
         <div key={`${g.type}:${g.round}:${g.phase}`} className="text-xl">
-          <DisplayGame pub={g} players={players} />
+          <DisplayGame pub={g} players={players} sound={soundOn} />
         </div>
       </div>
     );
@@ -132,6 +140,7 @@ function DisplayRoot({ roomId, token }: { roomId: string; token: string }) {
         <div className="flex items-center gap-3">
           <span className="font-mono text-2xl font-bold text-reward">{snap.room.code}</span>
           <ConnectionStatus />
+          <SoundMenu music={music} sfx={{ muted: sfx.muted, toggleMute: sfx.toggleMute, roomEnabled: soundOn }} />
         </div>
       </header>
       <main>
@@ -143,7 +152,7 @@ function DisplayRoot({ roomId, token }: { roomId: string; token: string }) {
   );
 }
 
-function DisplayGame({ pub, players }: { pub: GamePublicView; players: PublicPlayer[] }) {
+function DisplayGame({ pub, players, sound }: { pub: GamePublicView; players: PublicPlayer[]; sound: boolean }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string | null) => (id ? byId.get(id)?.nickname ?? "Someone who left" : "—");
   switch (pub.type) {
@@ -151,7 +160,7 @@ function DisplayGame({ pub, players }: { pub: GamePublicView; players: PublicPla
       const p = pub as TodPublicView;
       const variation = p.variation ? TOD_VARIATION_META[p.variation as keyof typeof TOD_VARIATION_META] : null;
       if (p.phase === "SUBMISSION") return p.submission ? <BigProgress title="Writing truths & dares…" done={p.submission.done} total={p.submission.total} /> : null;
-      if (p.phase === "SELECTION" && p.wheel) return <AnimatedWheel players={players} wheel={p.wheel} />;
+      if (p.phase === "SELECTION" && p.wheel) return <AnimatedWheel players={players} wheel={p.wheel} sound={sound} />;
       return (
         <div className="space-y-5 text-center">
           {variation && <p className="font-display text-3xl font-bold text-brand">{variation.name}</p>}

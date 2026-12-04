@@ -56,6 +56,42 @@ function noise(dur, vol = 0.25, sweep = true) {
   return out;
 }
 
+// Wheel peg: a short woody click (pitched blip + noise transient).
+function peg() {
+  const dur = 0.035;
+  const n = Math.floor(RATE * dur);
+  const out = new Float32Array(n);
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    phase += (2 * Math.PI * (1900 - 9000 * t)) / RATE;
+    const e = Math.exp(-t * 140);
+    out[i] = (Math.sin(phase) * 0.55 + (Math.random() * 2 - 1) * 0.35 * Math.exp(-t * 600)) * e * 0.5;
+  }
+  return out;
+}
+
+// Wheel landing: a low boom under a bright major-chord shimmer.
+function land() {
+  const dur = 1.1;
+  const n = Math.floor(RATE * dur);
+  const out = new Float32Array(n);
+  let boom = 0;
+  const bells = [1046.5, 1318.5, 1568, 2093];
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    boom += (2 * Math.PI * (45 + 110 * Math.exp(-t * 18))) / RATE;
+    let v = Math.sin(boom) * Math.exp(-t * 6) * 0.7;
+    bells.forEach((f, k) => {
+      const tk = t - k * 0.035;
+      if (tk > 0) v += Math.sin(2 * Math.PI * f * tk) * Math.exp(-tk * 4.5) * 0.12 * Math.min(1, tk / 0.004);
+    });
+    v += (Math.random() * 2 - 1) * Math.exp(-t * 40) * 0.25;
+    out[i] = Math.tanh(v * 1.2) * 0.75;
+  }
+  return out;
+}
+
 const sounds = {
   click: tone({ freqs: [880], dur: 0.06, type: "tri", vol: 0.35 }),
   pop: tone({ freqs: [520, 1040], dur: 0.12, type: "sine", vol: 0.45 }),
@@ -65,6 +101,8 @@ const sounds = {
   win: tone({ freqs: [523, 659, 784, 1046, 784, 1046], dur: 0.9, type: "square", vol: 0.22 }),
   buzz: tone({ freqs: [180, 140], dur: 0.35, type: "square", vol: 0.25 }),
   join: tone({ freqs: [660, 990], dur: 0.18, type: "sine", vol: 0.4 }),
+  peg: peg(),
+  land: land(),
 };
 
 await mkdir("public/sounds", { recursive: true });

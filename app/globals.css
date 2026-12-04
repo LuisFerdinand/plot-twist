@@ -64,6 +64,8 @@
   --animate-wiggle: pt-wiggle 0.6s ease-in-out;
   --animate-pop: pt-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
   --animate-marquee: pt-marquee 30s linear infinite;
+  --animate-shake: pt-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --animate-flash: pt-flash 0.7s ease-out forwards;
 }
 
 @keyframes pt-float {
@@ -114,6 +116,35 @@
   to {
     transform: none;
     opacity: 1;
+  }
+}
+@keyframes pt-shake {
+  10%,
+  90% {
+    transform: translate(-1px, 0) rotate(-0.5deg);
+  }
+  20%,
+  80% {
+    transform: translate(3px, -1px) rotate(1deg);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translate(-5px, 1px) rotate(-1.5deg);
+  }
+  40%,
+  60% {
+    transform: translate(5px, -1px) rotate(1.5deg);
+  }
+}
+@keyframes pt-flash {
+  from {
+    opacity: 0.85;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.18);
   }
 }
 @keyframes pt-marquee {

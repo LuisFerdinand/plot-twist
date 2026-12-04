@@ -18,7 +18,7 @@ Every game runs on the same party engine. Each game in the playlist goes through
 ## Anonymous Truth or Dare (2+ players, not scored)
 
 1. **Submission:** everyone writes their required number of truths and dares into an anonymous pool. This phase lasts max(60s, 2 × answer time). Players can also tag each card with an intensity. Each card's author is stored but never shown.
-2. **Each round:** the wheel spins (about 4.2s) and picks a player. The selection is fair: a player who has played less is more likely to be picked. The round's player picks truth or dare, and a card is drawn. A player never gets their own card.
+2. **Each round:** the wheel spins (about 7s, with a slow creep at the end) and picks a player. The selection is fair: a player who has played less is more likely to be picked. The round's player picks truth or dare, and a card is drawn. A player never gets their own card.
 3. **Variations.** Round 1 is always Classic. After that, Classic is weighted 3× so special rounds stay special.
 
    | Variation | What happens |

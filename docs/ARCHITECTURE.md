@@ -5,12 +5,14 @@ Next.js 16 App Router (cacheComponents + partial prerendering), TypeScript stric
 ```
 app/                 pages (site group, party, display) + API route handlers
 components/          ui primitives, brand, game components, party screens
-hooks/               usePartyConnection (realtime + timers), useCountdown, useSfx
+hooks/               usePartyConnection (realtime + timers), useCountdown, useSfx, useMusic
 stores/              zustand party store (snapshot, clock offset, reactions)
 lib/engine/          pure, deterministic game engine (no I/O)
 lib/games/           one module per game + registry + client-safe metadata
 lib/server/          server-only services: rooms, party persistence, snapshot DTOs, auth, crypto
 lib/realtime/        event names, channels, reactions
+lib/audio/           procedural music (synth, Web Worker, player), audio unlock
+lib/wheel-spin.ts    deterministic wheel choreography (shared by every client)
 lib/bots/            test-bot decision policy (admin Bot Lab + `pnpm bots`)
 lib/db/              Drizzle schema + client
 scripts/             seed, asset cropping, sound synthesis, dev bots
@@ -46,6 +48,11 @@ Every game is a `GameModule` (`lib/engine/types.ts`) of pure functions:
 ## Timers without a scheduler
 
 Phase deadlines are stored in state. Clients render countdowns locally from a server clock offset (no per-second broadcasts). When a deadline passes, clients `POST /advance` with jitter. The server runs `reconcileParty`, which applies only due transitions and is idempotent. Snapshot reads also reconcile, so an idle room catches up on the next visit.
+
+## Synced animation and audio
+
+- **Wheel:** the server picks the Truth or Dare target and a `startAt` / `durationMs` (7s spin plus a 2.2s hold on the result). `lib/wheel-spin.ts` turns `(players, target, startAt, duration)` into a rotation curve: a short wind-up, a fast spin and a long, slowing creep. The exact stopping point inside the target is seeded from `startAt`, so every client computes the same frames and lands on the same segment at the same server time. Only the animation is client-side.
+- **Music:** `lib/audio/music-synth.ts` synthesises four original tracks (lobby, thinking, tense, victory stinger) from code. Nothing is downloaded: `lib/audio/music-engine.ts` renders a track in a Web Worker the first time it is needed (about 0.1s on a laptop), then loops it with Web Audio and crossfades between tracks. `musicMood()` picks the track from the public party state. Sound effects briefly duck the music.
 
 ## Presence and host migration
 
