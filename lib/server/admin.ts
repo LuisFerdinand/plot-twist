@@ -263,3 +263,71 @@ export async function runHealthChecks(): Promise<CheckResult[]> {
   const results = await Promise.all([dbCheck(), checkUpstash(cfg), checkCloudinary(cfg), checkGoogle(cfg)]);
   return [...results, ...checkSecrets(cfg)];
 }
+
+/* ------------------------------------------------------------------ */
+/* Dashboard metrics                                                    */
+/* ------------------------------------------------------------------ */
+
+export interface SeriesPoint {
+  /** Bucket start, epoch ms (UTC). */
+  t: number;
+  v: number;
+}
+
+/** Fills empty buckets so charts get a continuous series. */
+function fillBuckets(rows: { b: string; n: number }[], count: number, stepMs: number, end: number): SeriesPoint[] {
+  const byT = new Map(rows.map((r) => [new Date(r.b).getTime(), Number(r.n)]));
+  const last = Math.floor(end / stepMs) * stepMs;
+  return Array.from({ length: count }, (_, i) => {
+    const t = last - (count - 1 - i) * stepMs;
+    return { t, v: byT.get(t) ?? 0 };
+  });
+}
+
+/** Time series for the dashboard (all aggregate counts; no player content). */
+export async function getMetrics() {
+  const d = db();
+  const now = Date.now();
+  const HOUR = 3600_000;
+  const DAY = 24 * HOUR;
+  const since24h = new Date(now - 24 * HOUR);
+  const since14d = new Date(Math.floor(now / DAY) * DAY - 13 * DAY);
+  const since30d = new Date(now - 30 * DAY);
+  const [events, started, completed, signups, games] = await Promise.all([
+    d
+      .select({ b: sql<string>`date_trunc('hour', ${schema.gameEventOutbox.createdAt} at time zone 'UTC')::text`, n: count() })
+      .from(schema.gameEventOutbox)
+      .where(gt(schema.gameEventOutbox.createdAt, since24h))
+      .groupBy(sql`1`),
+    d
+      .select({ b: sql<string>`date_trunc('day', ${schema.partySessions.startedAt} at time zone 'UTC')::text`, n: count() })
+      .from(schema.partySessions)
+      .where(gt(schema.partySessions.startedAt, since14d))
+      .groupBy(sql`1`),
+    d
+      .select({ b: sql<string>`date_trunc('day', ${schema.partySessions.completedAt} at time zone 'UTC')::text`, n: count() })
+      .from(schema.partySessions)
+      .where(and(eq(schema.partySessions.status, "completed"), gt(schema.partySessions.completedAt, since14d)))
+      .groupBy(sql`1`),
+    d
+      .select({ b: sql<string>`date_trunc('day', ${schema.users.createdAt} at time zone 'UTC')::text`, n: count() })
+      .from(schema.users)
+      .where(gt(schema.users.createdAt, since14d))
+      .groupBy(sql`1`),
+    d
+      .select({ game: schema.gameSessions.gameType, n: count() })
+      .from(schema.gameSessions)
+      .where(gt(schema.gameSessions.startedAt, since30d))
+      .groupBy(schema.gameSessions.gameType),
+  ]);
+  // date_trunc(... at time zone 'UTC') yields a timestamp without zone: read it as UTC.
+  const utc = (rows: { b: string; n: number }[]) => rows.map((r) => ({ b: `${r.b.replace(" ", "T")}Z`, n: r.n }));
+  return {
+    at: now,
+    eventsByHour: fillBuckets(utc(events), 24, HOUR, now),
+    partiesStartedByDay: fillBuckets(utc(started), 14, DAY, now),
+    partiesCompletedByDay: fillBuckets(utc(completed), 14, DAY, now),
+    signupsByDay: fillBuckets(utc(signups), 14, DAY, now),
+    gamesPlayed30d: games.map((g) => ({ game: g.game, n: Number(g.n) })).sort((a, b) => b.n - a.n),
+  };
+}

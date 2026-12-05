@@ -19,7 +19,7 @@ export const GAME_META: Record<GameType, GameMeta> = {
       "Write a few truths and dares. They go into an anonymous pool.",
       "The wheel picks a player, the pool picks a card.",
       "Watch for special rounds: Double Trouble, Everyone Answers, Pick Your Poison and The Jury.",
-      "Not comfortable? Use the free safety skip. No penalties, ever.",
+      "Not comfortable? You get one free safety skip per game. No penalties, ever.",
     ],
     anonymous: true,
     competitive: false,

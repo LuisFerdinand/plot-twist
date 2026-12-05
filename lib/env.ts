@@ -22,6 +22,12 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   CRON_SECRET: z.string().min(16).optional(),
   SENTRY_DSN: z.string().optional(),
+  /** Private URL segment for the admin console (see proxy.ts). Unset = /admin. */
+  ADMIN_PATH: z
+    .string()
+    .transform((s) => s.trim().replace(/^\/+|\/+$/g, ""))
+    .pipe(z.string().regex(/^[a-z0-9][a-z0-9-]{7,63}$/i, "ADMIN_PATH must be 8-64 letters, digits or dashes").refine((s) => s.toLowerCase() !== "admin", "ADMIN_PATH can't be 'admin'"))
+    .optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

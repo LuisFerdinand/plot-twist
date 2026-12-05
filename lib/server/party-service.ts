@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { systemContentProvider } from "@/lib/content";
+import { bundledContentProvider, type ContentProvider } from "@/lib/content";
 import { db, schema, type Tx } from "@/lib/db";
 import { cryptoRng } from "@/lib/engine/rng";
 import {
@@ -16,6 +16,7 @@ import { DEFAULT_SCORING } from "@/lib/engine/scoring";
 import { roomSettingsSchema, type RoomSettings } from "@/lib/engine/settings";
 import type { Effect, EngineContext, EnginePlayer, GameType, Transition } from "@/lib/engine/types";
 import { channels, type RealtimeEventName } from "@/lib/realtime/events";
+import { contentProvider } from "./content";
 import { AppError, errors } from "./http";
 import { enqueueEvents, type OutboxEvent } from "./outbox";
 import type { Member } from "./actor";
@@ -49,14 +50,19 @@ export function enginePlayers(members: Member[], now: number): EnginePlayer[] {
     }));
 }
 
-export function buildContext(room: Room, members: Member[], now = Date.now()): EngineContext {
+/**
+ * Engine context for a room. Pass `content` (from `contentProvider`) whenever
+ * the engine may draw prompts; read-only projections can use the default.
+ */
+export function buildContext(room: Room, members: Member[], now = Date.now(), content?: ContentProvider): EngineContext {
+  const settings = parseSettings(room);
   return {
     now,
     rng: cryptoRng(),
     players: enginePlayers(members, now),
-    settings: parseSettings(room),
+    settings,
     scoring: DEFAULT_SCORING,
-    content: systemContentProvider,
+    content: content ?? bundledContentProvider(settings.language),
     newId: () => crypto.randomUUID(),
   };
 }
@@ -254,7 +260,7 @@ async function withParty<T>(
     if (!bundle.party || bundle.party.status !== "active") {
       return { result: null, version: bundle.party?.version ?? null, active: false, bundle };
     }
-    const ctx = buildContext(bundle.room, bundle.members);
+    const ctx = buildContext(bundle.room, bundle.members, Date.now(), await contentProvider(parseSettings(bundle.room).language));
     const state = parsePartyState(bundle.party.state);
     const { transition, result } = compute(ctx, state, bundle);
     // Nothing changed: hand the freshly loaded bundle back so callers can reuse it.
@@ -318,7 +324,7 @@ export async function startParty(roomId: string, member: Member) {
   const entries = await d.select().from(schema.playlistEntries).where(eq(schema.playlistEntries.roomId, roomId)).orderBy(asc(schema.playlistEntries.position));
   if (entries.length === 0) throw new AppError("Add at least one game to the playlist.");
 
-  const ctx = buildContext(bundle.room, bundle.members);
+  const ctx = buildContext(bundle.room, bundle.members, Date.now(), await contentProvider(parseSettings(bundle.room).language));
   const t = createPartyState(
     ctx,
     entries.map((e) => ({ entryId: e.id, gameType: e.gameType as GameType, rounds: e.rounds, config: e.config })),

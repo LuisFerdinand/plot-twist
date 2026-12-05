@@ -25,6 +25,14 @@ interface TickResult {
 export function PlaytestBots({ roomId, partyOver }: { roomId: string; partyOver: boolean }) {
   const [enabled, setEnabled] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("playtest"));
   const [paused, setPaused] = useState(false);
+  // Set by the admin Playtest page (ADMIN_RETURN_KEY): the console path may be private.
+  const [adminHref] = useState(() => {
+    try {
+      return (typeof window !== "undefined" && sessionStorage.getItem("pt:admin-return")) || "/";
+    } catch {
+      return "/";
+    }
+  });
   const [speed, setSpeed] = useState(1);
   const [last, setLast] = useState<string | null>(null);
   const eagerness = useRef<number>(SPEEDS[1].eagerness);
@@ -85,7 +93,7 @@ export function PlaytestBots({ roomId, partyOver }: { roomId: string; partyOver:
         </span>
         <span className="truncate font-mono text-[10px] text-muted" aria-live="polite">
           {partyOver ? (
-            <Link href="/admin" className="underline underline-offset-2">
+            <Link href={adminHref} className="underline underline-offset-2">
               Back to admin
             </Link>
           ) : (

@@ -12,8 +12,9 @@ Every game runs on the same party engine. Each game in the playlist goes through
   - Spicy unlocks casual, fun and spicy. It is opt-in and 18+.
   - Chaos unlocks casual, fun and chaos.
   - Deep Talk unlocks casual and deep.
+- **Language:** the host picks the question language in party settings (English or Bahasa Indonesia, default English). Questions, secret missions and Impostor words are drawn in that language only, so a party never mixes languages. Admins manage the library from the admin console's Questions page; a question written in only one language appears only in parties of that language. If the library has nothing usable for a game in that language, the built-in set is used.
 - **Exclusions:** each player can privately exclude these sensitive categories: romance, personal history, embarrassing moments, physical dares, phone and social media. System content in an excluded category never targets that player.
-- **Safety skip:** free in every game. No penalty, and no one is told why.
+- **Safety skip:** free in every game. No penalty, and no one is told why. In Anonymous Truth or Dare it is limited to one per player per game.
 
 ## Anonymous Truth or Dare (2+ players, not scored)
 
@@ -31,7 +32,8 @@ Every game runs on the same party engine. Each game in the playlist goes through
    | The Jury | The room secretly votes who gets the card. Only totals are shown. |
 
    A variation is only picked when the room can support it. For example, The Jury needs 3 or more players, and Karma needs a player who has an unused card of their own.
-4. When the pool runs out, the game ends early.
+4. **Safety skip:** each player can skip a card once per game. Once it is used, only "Done" is offered (or let the timer run out). A second skip is refused by the server.
+5. When the pool runs out, the game ends early.
 
 ## Most Likely To (3+ players, not scored)
 

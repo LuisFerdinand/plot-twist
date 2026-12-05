@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ContentLanguage } from "../settings-meta";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -335,10 +336,14 @@ export const secretRoles = pgTable(
 
 export const secretMissions = pgTable("secret_missions", {
   id: text("id").primaryKey(),
-  text: text("text").notNull(),
+  /** Mission text per content language, e.g. { en: "...", id: "..." }. */
+  translations: jsonb("translations").$type<Partial<Record<ContentLanguage, string>>>().notNull().default({}),
   category: text("category").notNull(),
+  /** system | admin */
+  source: text("source").notNull().default("system"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
+  updatedAt: updatedAt(),
 });
 
 export const missionAssignments = pgTable(
@@ -419,15 +424,17 @@ export const contentLibrary = pgTable(
     gameType: text("game_type").notNull(),
     /** truth | dare | statement | sentence | word */
     kind: text("kind").notNull(),
-    text: text("text").notNull(),
+    /** Prompt text per content language, e.g. { en: "...", id: "..." }. */
+    translations: jsonb("translations").$type<Partial<Record<ContentLanguage, string>>>().notNull().default({}),
     category: text("category").notNull(),
     /** casual | fun | spicy | chaos | deep */
     intensity: text("intensity").notNull(),
-    /** system | player */
+    /** system | admin | player */
     source: text("source").notNull().default("system"),
     createdByUserId: text("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [index("content_library_lookup_idx").on(t.gameType, t.kind, t.intensity)],
 );

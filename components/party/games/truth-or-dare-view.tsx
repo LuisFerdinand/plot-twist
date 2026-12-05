@@ -38,6 +38,7 @@ export function TruthOrDareView({ pub, priv }: { pub: TodPublicView; priv: TodPr
   const variation = pub.variation ? TOD_VARIATION_META[pub.variation as keyof typeof TOD_VARIATION_META] : null;
   const isChooser = meId && pub.targets[0] === meId;
   const isTarget = meId ? pub.targets.includes(meId) : false;
+  const canSkip = (priv?.skipsLeft ?? 0) > 0;
 
   const banner = variation && pub.phase !== "SUBMISSION" && (
     <div className="flex items-center gap-2 rounded-2xl border-2 border-black bg-brand px-3 py-2 text-ink">
@@ -142,13 +143,18 @@ export function TruthOrDareView({ pub, priv }: { pub: TodPublicView; priv: TodPr
             </div>
           )}
           {isTarget && !myDone ? (
-            <div className="grid grid-cols-2 gap-3">
-              <Button size="lg" onClick={() => actions.game({ type: "finish" })} disabled={actions.busy}>
-                <Check /> Done!
-              </Button>
-              <Button size="lg" variant="surface" onClick={() => actions.game({ type: "skip" })} disabled={actions.busy}>
-                <ShieldCheck /> Safety skip
-              </Button>
+            <div className="space-y-2">
+              <div className={canSkip ? "grid grid-cols-2 gap-3" : "grid"}>
+                <Button size="lg" onClick={() => actions.game({ type: "finish" })} disabled={actions.busy}>
+                  <Check /> Done!
+                </Button>
+                {canSkip && (
+                  <Button size="lg" variant="surface" onClick={() => actions.game({ type: "skip" })} disabled={actions.busy}>
+                    <ShieldCheck /> Safety skip
+                  </Button>
+                )}
+              </div>
+              <p className="text-center text-xs text-muted">{canSkip ? "You get one safety skip this game." : "You've used your safety skip this game."}</p>
             </div>
           ) : isTarget ? (
             <Done>Nice. Waiting for the others…</Done>

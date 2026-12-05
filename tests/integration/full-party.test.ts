@@ -41,7 +41,7 @@ function decide(id: string, ids: string[], pubG: GamePublicView, privG: GamePriv
       if (g.phase === "JURY" && !p.myJuryVote) return { type: "jury-vote", targetId: someone };
       if (g.phase === "ANSWERING" && !p.myAnswer) return { type: "answer", text: `answer from ${id}` };
       if (g.phase === "ACTIVE_ROUND" && targets.includes(id) && !(g.finished as string[]).includes(id) && !(g.skipped as string[]).includes(id))
-        return { type: i % 3 === 0 ? "skip" : "finish" };
+        return { type: i % 3 === 0 && (p.skipsLeft as number) > 0 ? "skip" : "finish" };
       return null;
     }
     case "most-likely-to":

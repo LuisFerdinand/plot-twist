@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { INTENSITIES } from "../settings-meta";
+import { CONTENT_LANGUAGES, INTENSITIES } from "../settings-meta";
 
 export * from "../settings-meta";
 
@@ -11,6 +11,8 @@ export const roomSettingsSchema = z.object({
   answerSeconds: z.number().int().min(20).max(180).default(60),
   votingSeconds: z.number().int().min(10).max(90).default(30),
   intensity: z.enum(INTENSITIES).default("fun"),
+  /** Language of the questions, missions and words this party draws. */
+  language: z.enum(CONTENT_LANGUAGES).default("en"),
   scoringEnabled: z.boolean().default(true),
   secretMissionOverlay: z.boolean().default(false),
   missionVerification: z.enum(["honor", "peer"]).default("peer"),

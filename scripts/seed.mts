@@ -14,12 +14,11 @@ config();
 
 import { Pool } from "@neondatabase/serverless";
 import { hashPassword } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { randomBytes, createHash, createCipheriv } from "node:crypto";
 import * as schema from "../lib/db/schema";
-import { systemContent, type ContentKind } from "../lib/content/index";
-import { MISSIONS } from "../lib/content/data";
+import { systemLibraryRows, systemMissionRows } from "../lib/content/index";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Refusing to seed in production.");
@@ -29,28 +28,29 @@ if (process.env.NODE_ENV === "production") {
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle({ client: pool, schema });
 
-const GAME_FOR_KIND: Record<ContentKind, string> = {
-  truth: "truth-or-dare",
-  dare: "truth-or-dare",
-  statement: "most-likely-to",
-  sentence: "finish-the-sentence",
-};
-
+/**
+ * Upserts the bundled library in every language. On re-seed, languages a row
+ * is missing are added, but text an admin already edited is kept
+ * (`seed || existing`: the existing row's keys win).
+ */
 async function seedContent() {
-  const rows = (["truth", "dare", "statement", "sentence"] as ContentKind[]).flatMap((kind) =>
-    systemContent(kind).map((c) => ({
-      id: c.id,
-      gameType: GAME_FOR_KIND[kind],
-      kind,
-      text: c.text,
-      category: c.category,
-      intensity: c.intensity,
-      source: "system",
-    })),
-  );
-  await db.insert(schema.contentLibrary).values(rows).onConflictDoNothing();
-  await db.insert(schema.secretMissions).values(MISSIONS.map((m) => ({ id: m.id, text: m.text, category: m.category }))).onConflictDoNothing();
-  console.log(`content_library: ${rows.length} system prompts, secret_missions: ${MISSIONS.length}`);
+  const rows = systemLibraryRows();
+  const missions = systemMissionRows();
+  await db
+    .insert(schema.contentLibrary)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: schema.contentLibrary.id,
+      set: { translations: sql`excluded.translations || ${schema.contentLibrary.translations}` },
+    });
+  await db
+    .insert(schema.secretMissions)
+    .values(missions)
+    .onConflictDoUpdate({
+      target: schema.secretMissions.id,
+      set: { translations: sql`excluded.translations || ${schema.secretMissions.translations}` },
+    });
+  console.log(`content_library: ${rows.length} system prompts, secret_missions: ${missions.length} (languages: en, id)`);
 }
 
 async function seedUser(id: string, name: string, email: string, avatar: string) {

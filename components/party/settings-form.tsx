@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import { Input, Label } from "@/components/ui/input";
 import { SwitchRow } from "@/components/ui/switch";
 import type { RoomSettings } from "@/lib/engine/settings";
-import { INTENSITIES, INTENSITY_META } from "@/lib/settings-meta";
+import { CONTENT_LANGUAGES, INTENSITIES, INTENSITY_META, LANGUAGE_META } from "@/lib/settings-meta";
 import { cn } from "@/lib/utils";
 
 function NumberRow({ label, value, min, max, step, unit, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
@@ -36,6 +36,26 @@ export function SettingsForm({ value, onChange, showName = true }: { value: Room
           <Input id="partyName" value={value.partyName} maxLength={40} onChange={(e) => set("partyName", e.target.value)} placeholder="Friday Night Chaos" />
         </div>
       )}
+      <fieldset>
+        <legend className="mb-2 font-display font-bold">Question language</legend>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Question language">
+          {CONTENT_LANGUAGES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={value.language === l}
+              onClick={() => set("language", l)}
+              className={cn(
+                "flex min-h-11 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left font-display font-bold transition-colors",
+                value.language === l ? "border-black bg-info text-ink shadow-hard-sm" : "border-line bg-elevated hover:border-muted",
+              )}
+            >
+              <span aria-hidden>{LANGUAGE_META[l].flag}</span> {LANGUAGE_META[l].label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <fieldset>
         <legend className="mb-2 font-display font-bold">Party vibe</legend>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">

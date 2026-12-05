@@ -75,6 +75,16 @@ export interface TodState extends BaseGameState {
   submitted: Record<PlayerId, { truth: number; dare: number }>;
   history: SelectionHistory;
   current: TodRound | null;
+  /** Players who have used their one safety skip this game. Optional for games saved before the limit existed. */
+  skipsUsed?: PlayerId[];
+}
+
+/** Each player gets one safety skip per game. */
+export const TOD_SKIPS_PER_GAME = 1;
+
+function skipsLeft(state: TodState, id: PlayerId): number {
+  const used = (state.skipsUsed ?? []).filter((p) => p === id).length;
+  return Math.max(0, TOD_SKIPS_PER_GAME - used);
 }
 
 const idSchema = z.string().min(1).max(64);
@@ -426,6 +436,7 @@ export function todPrivateView(state: TodState, playerId: PlayerId) {
     myJuryVote: cur?.juryVotes[playerId] ?? null,
     myAnswer: cur?.answers[playerId] ?? null,
     isTarget: cur?.targets.includes(playerId) ?? false,
+    skipsLeft: skipsLeft(state, playerId),
   };
 }
 
@@ -455,6 +466,7 @@ export const truthOrDare: GameModule<TodState, TodAction, TodConfig> = {
       submitted: {},
       history: emptyHistory(),
       current: null,
+      skipsUsed: [],
     };
     if (config.truthsPerPlayer + config.daresPerPlayer === 0) return finishSubmission(base, ctx);
     return {
@@ -563,11 +575,15 @@ export const truthOrDare: GameModule<TodState, TodAction, TodConfig> = {
         if (state.phase !== "ACTIVE_ROUND" || !cur) return fail("Nothing to finish right now.");
         if (!cur.targets.includes(actorId)) return fail("This card isn't yours.");
         if (cur.finished.includes(actorId) || cur.skipped.includes(actorId)) return fail("Already done.");
+        if (action.type === "skip" && skipsLeft(state, actorId) === 0) return fail("You've already used your safety skip this game.");
         const updated: TodRound =
           action.type === "finish"
             ? { ...cur, finished: [...cur.finished, actorId] }
             : { ...cur, skipped: [...cur.skipped, actorId] };
-        const next: TodState = { ...state, current: updated };
+        const next: TodState =
+          action.type === "skip"
+            ? { ...state, current: updated, skipsUsed: [...(state.skipsUsed ?? []), actorId] }
+            : { ...state, current: updated };
         if (updated.targets.every((t) => updated.finished.includes(t) || updated.skipped.includes(t))) {
           const t = endRound(next, ctx);
           return ok(t.state, t.effects);

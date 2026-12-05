@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { Clock, Rocket } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
@@ -22,6 +22,8 @@ export function CreatePartyForm({ hostName }: { hostName: string }) {
   const [items, setItems] = useState<PlaylistDraftItem[]>(() => [newItem("truth-or-dare"), newItem("most-likely-to"), newItem("impostor")]);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  // The page stays mounted (hidden) after navigating to the party; don't come back to a stuck button.
+  useLayoutEffect(() => () => setBusy(false), []);
   const minutes = estimateTotal(items);
 
   async function create() {

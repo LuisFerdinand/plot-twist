@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lock, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { Panel, SectionLabel } from "@/components/ui/panel";
@@ -39,6 +39,8 @@ export function GuestJoinFlow({ code, inviteToken }: { code: string | null; invi
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  // The page stays mounted (hidden) after navigating to the party; don't come back to a stuck button.
+  useLayoutEffect(() => () => setBusy(false), []);
 
   useEffect(() => {
     let alive = true;

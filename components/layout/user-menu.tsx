@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlayerAvatar } from "@/components/game/player-avatar";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -17,14 +17,9 @@ export function UserMenu({ fallback }: { fallback?: React.ReactNode }) {
       </Button>
     );
   }
-  const user = data.user as typeof data.user & { avatar?: string | null; role?: string | null };
+  const user = data.user as typeof data.user & { avatar?: string | null };
   return (
     <div className="flex items-center gap-1">
-      {user.role === "admin" && (
-        <Link href="/admin" className="grid size-10 place-items-center rounded-xl text-action hover:bg-white/5" aria-label="Admin control room" title="Control room">
-          <ShieldCheck className="size-4" />
-        </Link>
-      )}
       <Link href="/dashboard" className="hidden items-center gap-2 rounded-xl px-2 py-1 hover:bg-white/5 sm:flex" aria-label="Dashboard">
         <LayoutDashboard className="size-4 text-muted" />
       </Link>

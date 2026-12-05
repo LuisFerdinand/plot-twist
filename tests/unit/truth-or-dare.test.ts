@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eligibleCards, todPublicView, truthOrDare, type TodState } from "@/lib/games/truth-or-dare";
+import { eligibleCards, todPrivateView, todPublicView, truthOrDare, type TodState } from "@/lib/games/truth-or-dare";
 import { at, expectOk, makeCtx, makePlayers } from "./helpers";
 
 function submitAll(state: TodState, ctx: ReturnType<typeof makeCtx>) {
@@ -92,6 +92,31 @@ describe("Anonymous Truth or Dare", () => {
     const r = expectOk(truthOrDare.act(s, target, { type: "skip" }, ctx));
     expect(r.effects.some((e) => e.type === "score")).toBe(false);
     expect(r.state.round).toBe(2);
+  });
+
+  it("allows only one safety skip per player per game", () => {
+    const ctx = makeCtx(makePlayers(2));
+    const init = truthOrDare.init(ctx, { ...truthOrDare.defaultConfig(10, ctx.settings), truthsPerPlayer: 0, daresPerPlayer: 0, variations: ["classic"] });
+    let s = init.state;
+    const skippedOnce = new Set<string>();
+    let refused = false;
+    for (let guard = 0; guard < 40 && !s.complete && !refused; guard++) {
+      if (s.phase !== "ACTIVE_ROUND") {
+        s = truthOrDare.timeout(s, at(ctx, s.deadline ?? ctx.now)).state;
+        continue;
+      }
+      const target = s.current!.targets[0];
+      expect(todPrivateView(s, target).skipsLeft).toBe(skippedOnce.has(target) ? 0 : 1);
+      const r = truthOrDare.act(s, target, { type: "skip" }, ctx);
+      if (skippedOnce.has(target)) {
+        expect(r.ok).toBe(false);
+        refused = true;
+      } else {
+        s = expectOk(r).state;
+        skippedOnce.add(target);
+      }
+    }
+    expect(refused).toBe(true);
   });
 
   it("Everyone Answers reveals answers shuffled without authors", () => {

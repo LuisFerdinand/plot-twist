@@ -109,7 +109,7 @@ Fonts are loaded with `next/font` in `app/layout.tsx`:
 | `avatars/<character>/` | About ten expressions per character (laughing, shocked, suspicious…). Players choose a character and an expression. |
 | `games/` | One cover image per game. |
 | `badges/` | Award badges. |
-| `stickers/` | Decorative stickers (crown, dice, fire…). |
+| `stickers/` | Decorative stickers (crown, dice, fire…): 256×256 cut-outs on a transparent background. |
 | `backgrounds/` | Section backgrounds (landing, lobby, wheel, voting, submission, awards). |
 
 Generated avatars use DiceBear: an avatar value of `dice:<seed>` renders client-side.

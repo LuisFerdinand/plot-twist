@@ -44,3 +44,13 @@ export const CONTENT_CATEGORIES = [
   ...SENSITIVE_CATEGORY_IDS,
 ] as const;
 export type ContentCategory = (typeof CONTENT_CATEGORIES)[number];
+
+/** Languages the content library (questions, missions, impostor words) is written in. */
+export const CONTENT_LANGUAGES = ["en", "id"] as const;
+export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
+export const DEFAULT_CONTENT_LANGUAGE: ContentLanguage = "en";
+
+export const LANGUAGE_META: Record<ContentLanguage, { label: string; short: string; flag: string }> = {
+  en: { label: "English", short: "EN", flag: "🇬🇧" },
+  id: { label: "Bahasa Indonesia", short: "ID", flag: "🇮🇩" },
+};

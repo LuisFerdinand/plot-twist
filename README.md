@@ -60,11 +60,14 @@ Create (or promote) an admin. The password is read from the environment only and
 $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="..."; pnpm admin:create
 ```
 
-Sign in, then open `/admin` (or the shield icon in the header). It shows live players, parties, event throughput and database size (refreshing every 5s), a per-party inspector with presence and the event stream, service health checks, users and reports. Admins see the same public projection as players: never anonymous authors, ballots or roles.
+Sign in at `/sign-in`, then open the console. It has its own dashboard layout (sidebar, live KPIs with trend charts, party activity, a per-party inspector, health checks, users, reports) and isn't linked from the public site. Admins see the same public projection as players: never anonymous authors, ballots or roles.
+
+- **Where it lives:** `/admin` by default. In production set `ADMIN_PATH` (8-64 letters, digits or dashes, e.g. `ops-7k2m9q4x`) and the console is served only at `/<ADMIN_PATH>`; `/admin` then returns 404. Anyone who isn't a signed-in admin gets the regular 404 page.
+- **Questions:** the Questions page manages every truth, dare, Most Likely To statement, sentence starter and secret mission, in English and Bahasa Indonesia. Add, edit, disable or delete (built-in entries can only be disabled). *Sync built-ins* imports any missing built-in entries or translations without overwriting edits. Each party draws questions in the language its host picks in party settings.
 
 ### Playing alone with bots
 
-- **Bot Lab** (`/admin` → Bot Lab): create a party, enter its code, add bots and press Run. Bots are real members that play every game through the same validated commands as phones. Your browser drives them, so this works on Vercel too.
+- **Bot Lab** (admin console → Bot Lab): create a party, enter its code, add bots and press Run. Bots are real members that play every game through the same validated commands as phones. Your browser drives them, so this works on Vercel too.
 - **CLI bots** join over HTTP as guests, against local or deployed servers:
 
 ```bash
